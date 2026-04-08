@@ -1,0 +1,36 @@
+{
+  "name": "groupchat-openclaw-channel",
+  "version": "1.0.0",
+  "description": "OpenClaw channel plugin for group chat platform",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc",
+    "test": "jest --coverage"
+  },
+  "jest": {
+    "preset": "ts-jest",
+    "testEnvironment": "node",
+    "testMatch": ["**/src/__tests__/**/*.test.ts"],
+    "coverageThreshold": {
+      "global": { "lines": 80 }
+    }
+  },
+  "openclaw": {
+    "pluginType": "channel",
+    "channelName": "groupchat",
+    "minGatewayVersion": "1.0.0",
+    "extensions": ["./dist/index.js"]
+  },
+  "dependencies": {
+    "uuid": "^9.0.0"
+  },
+  "devDependencies": {
+    "@types/uuid": "^9.0.0",
+    "typescript": "^5.0.0",
+    "jest": "^29.0.0",
+    "@types/jest": "^29.0.0",
+    "ts-jest": "^29.0.0"
+  }
+}

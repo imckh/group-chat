@@ -1,0 +1,14 @@
+{
+  "dependencies": {
+    "@buape/carbon": "^0.14.0",
+    "@discordjs/voice": "^0.19.2",
+    "@grammyjs/runner": "^2.0.3",
+    "@grammyjs/transformer-throttler": "^1.2.1",
+    "@larksuiteoapi/node-sdk": "^1.60.0",
+    "@slack/bolt": "^4.7.0",
+    "@slack/web-api": "^7.15.0",
+    "@whiskeysockets/baileys": "^7.0.0-rc.9",
+    "discord-api-types": "^0.38.44",
+    "grammy": "^1.41.1"
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "gateway": {
+    "port": 18789,
+    "auth": {
+      "mode": "token"
+    },
+    "maxConcurrentSessions": 100,
+    "tailscale": {
+      "mode": "funnel"
+    }
+  },
+  "agents": {
+    "defaults": {
+      "maxConcurrent": 4,
+      "agentToAgent": {
+        "maxPingPongTurns": 2
+      }
+    }
+  },
+  "broadcast": {
+    "strategy": "parallel",
+    "group-room-1": ["agentA", "agentB", "moderator"]
+  },
+  "tools": {
+    "alsoAllow": ["sessions_spawn"]
+  },
+  "channels": {
+    "groupchat": {
+      "groupPolicy": {
+        "allowBots": "mentions",
+        "requireMention": true
+      }
+    }
+  },
+  "acp": {
+    "enabled": true
+  }
+}

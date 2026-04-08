@@ -1,0 +1,75 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-bubble-self: #2563eb;
+  --color-bubble-human: #f3f4f6;
+  --color-bubble-platform-agent: #7c3aed;
+  --color-bubble-user-agent: #059669;
+  --color-bubble-moderator: #d97706;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, sans-serif;
+  background: #f9fafb;
+}
+
+#root {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 覆盖 tippy.js 默认深色主题，让 MentionList 自身白色样式生效 */
+.tippy-box {
+  background-color: transparent !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+}
+.tippy-content {
+  padding: 0 !important;
+}
+
+/* Tiptap mention 气泡样式 */
+.mention {
+  display: inline-flex;
+  align-items: center;
+  background: #ede9fe;
+  color: #6d28d9;
+  border-radius: 4px;
+  padding: 0 4px;
+  font-weight: 500;
+  font-size: 0.875em;
+  cursor: pointer;
+}
+
+/* ProseMirror 编辑器占位符 */
+.ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  color: #9ca3af;
+  pointer-events: none;
+  height: 0;
+}
+
+/* 消息内 mention 高亮 */
+.mention-highlight-human {
+  background: #dbeafe;
+  color: #1e40af;
+  border-radius: 4px;
+  padding: 0 4px;
+  font-weight: 500;
+}
+.mention-highlight-agent {
+  background: #ede9fe;
+  color: #6d28d9;
+  border-radius: 4px;
+  padding: 0 4px;
+  font-weight: 500;
+}

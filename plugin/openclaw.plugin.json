@@ -1,0 +1,20 @@
+{
+  "id": "groupchat-openclaw-channel",
+  "kind": "channel",
+  "channels": ["groupchat"],
+  "name": "GroupChat Channel",
+  "description": "Group chat platform channel via Bridge HTTP long-polling",
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "token": { "type": "string" },
+      "serverUrl": { "type": "string" },
+      "pluginId": { "type": "string" },
+      "roomId": { "type": "string" },
+      "pollTimeoutSeconds": { "type": "number" },
+      "maxRetries": { "type": "number" },
+      "retryBaseDelayMs": { "type": "number" }
+    }
+  }
+}

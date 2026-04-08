@@ -1,0 +1,134 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String       @id @default(uuid())
+  username     String       @unique
+  passwordHash String
+  systemRole   String       @default("user") // user | superadmin
+  isBanned     Boolean      @default(false)
+  bannedAt     DateTime?
+  bannedBy     String?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  memberships  RoomMember[]
+  messages     Message[]
+}
+
+model Room {
+  id             String       @id @default(uuid())
+  name           String
+  description    String?
+  createdBy      String
+  isActive       Boolean      @default(true)
+  visibility     String       @default("public") // public | private
+  closedAt       DateTime?
+  agentRateLimit Int          @default(10) // 每分钟 Agent 消息上限
+  speakMode      String       @default("mixed") // mixed | human_only | agent_only
+  agentReadMode  String       @default("mention_only") // all | mention_only
+  passwordHash   String?
+  createdAt      DateTime     @default(now())
+  members        RoomMember[]
+  messages       Message[]
+  pluginTasks    PluginTask[]
+  roomPlugins    RoomPlugin[]
+}
+
+model RoomMember {
+  id         String    @id @default(uuid())
+  roomId     String
+  userId     String
+  role       String    @default("member") // member | admin
+  nickname   String? // 房间内昵称，null 时使用 User.username
+  joinedAt   DateTime  @default(now())
+  mutedUntil DateTime?
+  mutedBy    String?
+  isBanned   Boolean   @default(false)
+  bannedAt   DateTime?
+  bannedBy   String?
+  room       Room      @relation(fields: [roomId], references: [id])
+  user       User      @relation(fields: [userId], references: [id])
+
+  @@unique([roomId, userId])
+}
+
+model Message {
+  id          String    @id @default(uuid())
+  roomId      String
+  senderId    String? // userId 或 agentId（agent 消息可为 null）
+  senderType  String // human | platform_agent | user_agent | moderator | system
+  senderName  String
+  content     String
+  mentions    Json? // [{ type: "user"|"agent", id: string, name: string }]
+  clientMsgId String?   @unique // 幂等键（来自前端）
+  deletedAt   DateTime?
+  deletedBy   String?
+  isPinned    Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  room        Room      @relation(fields: [roomId], references: [id])
+  user        User?     @relation(fields: [senderId], references: [id])
+
+  @@index([roomId, createdAt])
+}
+
+model PluginRegistration {
+  id           String   @id @default(uuid())
+  userId       String
+  pluginId     String   @unique
+  tokenHash    String // SHA-256(token)，不存明文
+  displayName  String? // Agent 显示名称，null 时降级用 pluginId 前8字符
+  serverUrl    String?
+  isActive     Boolean  @default(true)
+  registeredAt DateTime @default(now())
+  lastSeenAt   DateTime @default(now())
+}
+
+model PluginTask {
+  id             String   @id @default(uuid())
+  roomId         String
+  messageId      String // 触发此任务的消息 ID
+  pluginId       String
+  payload        Json? // 消息内容快照
+  status         String   @default("pending") // pending | processing | completed | failed | timeout
+  idempotencyKey String?  @unique
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  room           Room     @relation(fields: [roomId], references: [id])
+
+  @@index([pluginId, status])
+  @@index([pluginId, createdAt])
+}
+
+model RoomPlugin {
+  id        String   @id @default(uuid())
+  roomId    String
+  pluginId  String
+  addedBy   String
+  isEnabled Boolean  @default(true)
+  addedAt   DateTime @default(now())
+  room      Room     @relation(fields: [roomId], references: [id])
+
+  @@unique([roomId, pluginId])
+}
+
+model AdminAuditLog {
+  id         String   @id @default(uuid())
+  roomId     String?
+  operatorId String
+  action     String // mute_user | unmute_user | kick_member | promote_member | demote_member | close_room | remove_message | add_plugin | remove_plugin
+  targetId   String?
+  meta       Json?
+  createdAt  DateTime @default(now())
+
+  @@index([roomId, createdAt])
+  @@index([operatorId, createdAt])
+}
