@@ -99,6 +99,19 @@ export default function ChatRoomPage() {
     staleTime: 30_000,
   });
 
+  // 每次切换房间时加载房间详情（含 speakMode / agentReadMode）
+  const upsertRoom = useRoomStore((s) => s.upsertRoom);
+  useQuery({
+    queryKey: ['room-detail', roomId],
+    queryFn: async () => {
+      const data = await apiFetch<Room>(`/api/rooms/${roomId}`);
+      upsertRoom(data);
+      return data;
+    },
+    enabled: !!currentUser && !!roomId,
+    staleTime: 30_000,
+  });
+
   // 加载成员列表
   useQuery({
     queryKey: ['room-members', roomId],

@@ -253,9 +253,7 @@ export async function adminRoutes(fastify: FastifyInstance): Promise<void> {
 
       const nickname = body.nickname?.trim() || null;
       if (nickname && nickname.length > 32) {
-        return reply
-          .status(400)
-          .send({ code: 'VALIDATION_ERROR', message: '昵称最长32个字符' });
+        return reply.status(400).send({ code: 'VALIDATION_ERROR', message: '昵称最长32个字符' });
       }
 
       await prisma.roomMember.update({
@@ -601,6 +599,16 @@ export async function adminRoutes(fastify: FastifyInstance): Promise<void> {
         return reply.status(409).send({ code: 'PLUGIN_ALREADY_ADDED', message: '插件已添加' });
       }
 
+      const existingInOtherRoom = await prisma.roomPlugin.findFirst({
+        where: { pluginId: body.pluginId, NOT: { roomId } },
+      });
+      if (existingInOtherRoom) {
+        return reply.status(409).send({
+          code: 'AGENT_ALREADY_IN_ROOM',
+          message: 'Agent is already registered in another room. Remove it first.',
+        });
+      }
+
       const roomPlugin = await prisma.$transaction(async (tx) => {
         const rp = await tx.roomPlugin.create({
           data: {
@@ -685,6 +693,53 @@ export async function adminRoutes(fastify: FastifyInstance): Promise<void> {
       });
 
       return reply.send(updated);
+    },
+  });
+
+  // PATCH /rooms/:roomId/agents/:pluginId/name - 修改 agent 显示名称
+  fastify.patch('/:roomId/agents/:pluginId/name', {
+    preHandler: [authenticate, requireRoomAdmin],
+    handler: async (req, reply) => {
+      const { roomId, pluginId } = req.params as { roomId: string; pluginId: string };
+      const body = req.body as { displayName: string };
+
+      if (!body.displayName || typeof body.displayName !== 'string') {
+        return reply.status(400).send({ code: 'VALIDATION_ERROR', message: 'displayName 必填' });
+      }
+      const displayName = body.displayName.trim();
+      if (displayName.length < 1 || displayName.length > 50) {
+        return reply
+          .status(400)
+          .send({ code: 'VALIDATION_ERROR', message: 'displayName 长度必须在 1-50 字符之间' });
+      }
+
+      const roomPlugin = await prisma.roomPlugin.findUnique({
+        where: { roomId_pluginId: { roomId, pluginId } },
+      });
+      if (!roomPlugin) {
+        return reply
+          .status(404)
+          .send({ code: 'PLUGIN_NOT_FOUND', message: 'Agent 未授权或不在该房间' });
+      }
+
+      const registration = await prisma.pluginRegistration.findUnique({
+        where: { pluginId },
+      });
+      if (!registration) {
+        return reply.status(404).send({ code: 'PLUGIN_NOT_FOUND', message: 'Agent 不存在' });
+      }
+
+      await prisma.pluginRegistration.update({
+        where: { pluginId },
+        data: { displayName },
+      });
+
+      wsBroadcaster.broadcastToRoom(roomId, {
+        type: 'room_updated',
+        roomId,
+      });
+
+      return reply.send({ pluginId, displayName });
     },
   });
 

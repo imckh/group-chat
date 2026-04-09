@@ -109,13 +109,15 @@ model PluginTask {
 }
 
 model RoomPlugin {
-  id        String   @id @default(uuid())
-  roomId    String
-  pluginId  String
-  addedBy   String
-  isEnabled Boolean  @default(true)
-  addedAt   DateTime @default(now())
-  room      Room     @relation(fields: [roomId], references: [id])
+  id           String   @id @default(uuid())
+  roomId       String
+  pluginId     String
+  addedBy      String
+  isEnabled    Boolean  @default(true)
+  role         String   @default("worker") // "leader" | "worker"
+  capabilities String[] @default([])
+  addedAt      DateTime @default(now())
+  room         Room     @relation(fields: [roomId], references: [id])
 
   @@unique([roomId, pluginId])
 }

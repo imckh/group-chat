@@ -84,7 +84,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   // Default: upsert and update succeed
   prismaMock.pluginRegistration.upsert.mockResolvedValue({});
-  prismaMock.pluginRegistration.update.mockResolvedValue({});
+  prismaMock.pluginRegistration.update.mockResolvedValue({ isActive: true });
   prismaMock.message.create.mockResolvedValue({ id: uuidv4() });
   // Default: room exists
   prismaMock.room.findUnique.mockResolvedValue({ id: uuidv4(), isActive: true });
@@ -221,7 +221,7 @@ describe('pollMessages', () => {
     const pluginId = uuidv4();
     const sessionId = uuidv4();
     redisMock.hgetall.mockResolvedValue({ sessionId, roomId: 'room-1' });
-    prismaMock.pluginRegistration.update.mockResolvedValue({});
+    prismaMock.pluginRegistration.update.mockResolvedValue({ isActive: true });
     // $queryRaw 始终返回空
     prismaMock.$queryRaw.mockResolvedValue([]);
 
@@ -241,7 +241,7 @@ describe('pollMessages', () => {
     const roomId = uuidv4();
 
     redisMock.hgetall.mockResolvedValue({ sessionId, roomId });
-    prismaMock.pluginRegistration.update.mockResolvedValue({});
+    prismaMock.pluginRegistration.update.mockResolvedValue({ isActive: true });
     prismaMock.$queryRaw.mockResolvedValueOnce([
       {
         id: uuidv4(),
@@ -266,7 +266,7 @@ describe('pollMessages', () => {
     const pluginId = uuidv4();
     const sessionId = uuidv4();
     redisMock.hgetall.mockResolvedValue({ sessionId, roomId: 'room-1' });
-    prismaMock.pluginRegistration.update.mockResolvedValue({});
+    prismaMock.pluginRegistration.update.mockResolvedValue({ isActive: true });
     prismaMock.$queryRaw.mockResolvedValue([]);
 
     const ctrl = new AbortController();

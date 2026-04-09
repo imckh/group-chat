@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRoomStore, type Room } from '../core/stores/roomStore';
 import { useMemberStore } from '../core/stores/memberStore';
 import { useAuthStore } from '../core/stores/authStore';
@@ -251,7 +251,7 @@ function MemberManageTab({ roomId }: { roomId: string }) {
   // 加载详细成员信息（包含 role）
   const [memberDetails, setMemberDetails] = useState<BackendMember[]>([]);
 
-  const { isLoading, refetch } = useQuery({
+  const { isLoading } = useQuery({
     queryKey: ['room-members-detail', roomId],
     queryFn: async () => {
       const data = await apiFetch<{ members: BackendMember[] }>(`/api/rooms/${roomId}/members`);
@@ -640,14 +640,18 @@ interface PluginInfo {
   pluginId: string;
   serverUrl: string;
   enabled: boolean;
+  displayName?: string;
 }
 
 function AgentManageTab({ roomId }: { roomId: string }) {
   const { canEditRoom } = useRoomPermission();
   const { toasts, add: addToast, dismiss } = useToast();
+  const queryClient = useQueryClient();
   const [plugins, setPlugins] = useState<PluginInfo[]>([]);
   const [newPluginId, setNewPluginId] = useState('');
   const [adding, setAdding] = useState(false);
+  const [editingPluginId, setEditingPluginId] = useState<string | null>(null);
+  const [editingName, setEditingName] = useState('');
 
   useQuery({
     queryKey: ['room-plugins', roomId],
@@ -666,6 +670,7 @@ function AgentManageTab({ roomId }: { roomId: string }) {
         body: JSON.stringify({ isEnabled: enabled }),
       });
       setPlugins((prev) => prev.map((p) => p.pluginId === pluginId ? { ...p, enabled } : p));
+      queryClient.invalidateQueries({ queryKey: ['room-members', roomId] });
       addToast(enabled ? '已启用' : '已禁用', 'success', 2000);
     } catch (err) {
       addToast((err as Error).message || '操作失败', 'error', 4000);
@@ -679,6 +684,24 @@ function AgentManageTab({ roomId }: { roomId: string }) {
       addToast('已移除插件', 'success', 2000);
     } catch (err) {
       addToast((err as Error).message || '操作失败', 'error', 4000);
+    }
+  }
+
+  async function handleRename(pluginId: string, displayName: string) {
+    const name = displayName.trim();
+    if (!name) return;
+    try {
+      await apiFetch(`/api/rooms/${roomId}/agents/${pluginId}/name`, {
+        method: 'PATCH',
+        body: JSON.stringify({ displayName: name }),
+      });
+      setPlugins((prev) => prev.map((p) => p.pluginId === pluginId ? { ...p, displayName: name } : p));
+      queryClient.invalidateQueries({ queryKey: ['room-members', roomId] });
+      queryClient.invalidateQueries({ queryKey: ['room-plugins', roomId] });
+      setEditingPluginId(null);
+      addToast('已更新名称', 'success', 2000);
+    } catch (err) {
+      addToast((err as Error).message || '更新失败', 'error', 4000);
     }
   }
 
@@ -710,7 +733,35 @@ function AgentManageTab({ roomId }: { roomId: string }) {
           plugins.map((p) => (
             <div key={p.pluginId} className="flex items-center gap-3 p-3 border border-gray-200 rounded-lg">
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-gray-900 truncate">{p.pluginId}</p>
+                {editingPluginId === p.pluginId ? (
+                  <div className="flex items-center gap-1">
+                    <input
+                      autoFocus
+                      className="flex-1 px-2 py-0.5 border border-blue-400 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+                      value={editingName}
+                      onChange={(e) => setEditingName(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') handleRename(p.pluginId, editingName);
+                        if (e.key === 'Escape') setEditingPluginId(null);
+                      }}
+                    />
+                    <button onClick={() => handleRename(p.pluginId, editingName)} className="text-xs text-blue-600 hover:underline">确认</button>
+                    <button onClick={() => setEditingPluginId(null)} className="text-xs text-gray-500 hover:underline">取消</button>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-1">
+                    <p className="text-sm font-medium text-gray-900 truncate">{p.displayName || p.pluginId}</p>
+                    {canEditRoom() && (
+                      <button
+                        onClick={() => { setEditingPluginId(p.pluginId); setEditingName(p.displayName || p.pluginId); }}
+                        className="text-gray-400 hover:text-gray-600 text-xs shrink-0"
+                        title="编辑名称"
+                      >
+                        ✎
+                      </button>
+                    )}
+                  </div>
+                )}
                 <p className="text-xs text-gray-400 truncate">{p.serverUrl}</p>
               </div>
               <span className={`text-xs px-2 py-0.5 rounded-full ${p.enabled ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}`}>

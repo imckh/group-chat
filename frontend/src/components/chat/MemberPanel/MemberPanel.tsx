@@ -241,7 +241,6 @@ export default function MemberPanel({ members, roomId, memberRoles = {} }: Props
   const { isAdmin } = useRoomPermission();
   const currentUserId = useAuthStore((s) => s.user?.id);
   const { toasts, add: addToast, dismiss } = useToast();
-
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
   const [nicknameTarget, setNicknameTarget] = useState<HumanMember | null>(null);
 

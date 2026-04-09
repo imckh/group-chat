@@ -6,6 +6,7 @@ export interface PlatformMessage {
   senderId: string;    // UUID
   text: string;
   timestamp: number;   // Unix ms
+  mentions?: Array<{ type: 'user' | 'agent'; id: string; name: string }>;
 }
 
 export interface PollResponse {

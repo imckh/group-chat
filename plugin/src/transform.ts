@@ -4,8 +4,13 @@ const MAX_REPLY_LENGTH = 4096;
 
 // 平台消息 → OpenClaw AgentMessage
 export function platformMessageToAgentMessage(msg: PlatformMessage): AgentMessage {
+  const mentionSuffix =
+    msg.mentions && msg.mentions.length > 0
+      ? `\n[被@: ${msg.mentions.map((m) => m.name).join(', ')}]`
+      : '';
+
   return {
-    content: `[群组消息 来自 ${msg.senderName}]:\n${msg.text}`,
+    content: `[群组消息 来自 ${msg.senderName}]:\n${msg.text}${mentionSuffix}`,
     metadata: {
       source: 'groupchat',
       messageId: msg.messageId,
@@ -13,6 +18,7 @@ export function platformMessageToAgentMessage(msg: PlatformMessage): AgentMessag
       senderId: msg.senderId,
       senderName: msg.senderName,
       timestamp: msg.timestamp,
+      ...(msg.mentions && msg.mentions.length > 0 ? { mentions: msg.mentions } : {}),
     },
   };
 }

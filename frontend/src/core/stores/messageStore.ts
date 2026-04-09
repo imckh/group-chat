@@ -6,6 +6,9 @@ import type { AgentType } from '../types/member';
 interface MessageStoreState {
   messagesByRoom: Record<string, MessageRecord[]>;
   historyCursorByRoom: Record<string, string | null>;
+  finalizedDbIds: Record<string, true>;
+  // 每次用户自己发消息时递增，MessageFeed 监听此值强制滚底
+  scrollToBottomSignal: number;
 
   appendHumanMessage: (msg: HumanMessageRecord) => void;
   upsertOptimisticMessage: (msg: HumanMessageRecord) => void;
@@ -33,6 +36,8 @@ export const useMessageStore = create<MessageStoreState>()(
   immer((set, get) => ({
     messagesByRoom: {},
     historyCursorByRoom: {},
+    finalizedDbIds: {},
+    scrollToBottomSignal: 0,
 
     appendHumanMessage: (msg) =>
       set((state) => {
@@ -53,6 +58,8 @@ export const useMessageStore = create<MessageStoreState>()(
         );
         if (idx === -1) {
           state.messagesByRoom[msg.roomId] = [...list, msg];
+          // 新消息追加时递增 signal，通知 MessageFeed 强制滚底
+          state.scrollToBottomSignal += 1;
         } else {
           (state.messagesByRoom[msg.roomId][idx] as HumanMessageRecord) = msg;
         }
@@ -116,7 +123,10 @@ export const useMessageStore = create<MessageStoreState>()(
             msg.status = 'complete';
             msg.timestamp = timestamp;
             // Replace tempMessageId with real DB id to prevent history dedup conflicts
-            if (dbMessageId) msg.id = dbMessageId;
+            if (dbMessageId) {
+              msg.id = dbMessageId;
+              state.finalizedDbIds[dbMessageId] = true;
+            }
             return;
           }
         }
@@ -188,7 +198,8 @@ export const useMessageStore = create<MessageStoreState>()(
             !(
               m.type === 'human' &&
               existingClientIds.has((m as HumanMessageRecord).clientMsgId)
-            ),
+            ) &&
+            !(m.type === 'agent' && state.finalizedDbIds[m.id]),
         );
         state.messagesByRoom[roomId] = [...filtered, ...existing];
         state.historyCursorByRoom[roomId] = cursor;
